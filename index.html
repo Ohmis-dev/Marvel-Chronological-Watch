@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090B" />
+  <title>Marvel Kronolojik İzleme Rehberi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: {
+        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        colors: { marvel: { red: '#E62429', darkRed: '#B91C1C', gold: '#D4AF37', bg: '#09090B', card: '#121216', border: '#27272A' } }
+      } }
+    };
+  </script>
+  <style>
+    body { background: #09090B; color: #F4F4F5; -webkit-tap-highlight-color: transparent; }
+    .progress-fill { transition: width .4s ease; }
+    .acc-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
+    .acc-item.open .acc-content { grid-template-rows: 1fr; }
+    .acc-inner { overflow: hidden; }
+    .chev { transition: transform .25s ease; }
+    .acc-item.open .chev { transform: rotate(180deg); }
+    .card:active .poster { transform: scale(.97); }
+    .poster { transition: transform .2s ease; }
+    .watched .poster { border-color: rgba(230,36,41,.6) !important; }
+    .watched .item-title { color: #A1A1AA; text-decoration: line-through; text-decoration-color: rgba(230,36,41,.7); }
+    .watched.row { opacity: .7; }
+    .poster-img { transition: opacity .4s ease; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + .5rem); }
+    @media (max-width: 767px) { main { padding-bottom: 6rem; } }
+    .modal-sheet { max-height: 92vh; overflow-y: auto; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-40 bg-marvel-bg/95 backdrop-blur border-b border-marvel-border">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="px-2 py-0.5 rounded bg-marvel-red text-white font-black tracking-tighter text-sm sm:text-base select-none shrink-0">MARVEL</div>
+          <h1 class="text-sm sm:text-lg font-bold text-white truncate">Kronolojik İzleme Rehberi</h1>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="uniBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-marvel-border bg-zinc-900 hover:bg-zinc-800 text-white cursor-pointer whitespace-nowrap">Evren ▾</button>
+          <button id="langBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-marvel-border bg-zinc-900 hover:bg-zinc-800 text-white cursor-pointer" aria-label="Language">EN</button>
+          <div class="flex items-center gap-0.5 bg-zinc-900 p-0.5 rounded-lg border border-marvel-border">
+            <button data-view="grid" class="view-btn p-1.5 rounded-md cursor-pointer" aria-label="Afiş görünümü" title="Afiş">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            </button>
+            <button data-view="list" class="view-btn p-1.5 rounded-md cursor-pointer" aria-label="Liste görünümü" title="Liste">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+          </div>
+          <button id="backupBtn" type="button" class="hidden md:block px-3 py-1.5 rounded-lg text-sm font-medium border border-marvel-border bg-zinc-900 hover:bg-zinc-800 text-zinc-200 cursor-pointer">Yedek / Aktar</button>
+        </div>
+      </div>
+      <div class="mt-2">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="font-medium text-zinc-300" id="progressText"></span>
+          <span class="text-marvel-gold font-semibold" id="progressBadge"></span>
+        </div>
+        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="progressFill" class="progress-fill h-full bg-marvel-red rounded-full" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 w-full flex-1">
+    <section class="mb-5 space-y-3">
+      <div class="flex flex-col md:flex-row gap-3">
+        <div class="relative flex-1">
+          <input type="search" id="searchInput" placeholder="Film, dizi veya not ara..." autocomplete="off"
+            class="w-full pl-4 pr-10 py-2.5 rounded-xl bg-zinc-900 border border-marvel-border text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-marvel-red" />
+          <button id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white text-xs p-1 cursor-pointer" aria-label="Temizle">✕</button>
+        </div>
+        <div class="hidden md:flex items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-marvel-border">
+          <button data-status="all" class="status-btn px-3.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer">Tümü</button>
+          <button data-status="unwatched" class="status-btn px-3.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer">İzlenmeyen</button>
+          <button data-status="watched" class="status-btn px-3.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer">İzlenen</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div id="categoryFilters" class="no-scrollbar flex gap-2 overflow-x-auto md:flex-wrap flex-1"></div>
+        <button id="toggleAllBtn" type="button" class="shrink-0 text-xs font-medium text-zinc-300 hover:text-white px-2.5 py-1.5 rounded-lg border border-marvel-border bg-zinc-900 cursor-pointer">Tümünü Aç</button>
+      </div>
+      <p id="orderNote" class="text-xs text-zinc-500 leading-relaxed"></p>
+    </section>
+
+    <div id="sectionsContainer" class="space-y-3"></div>
+
+    <div id="emptyState" class="hidden text-center py-14 px-4 bg-marvel-card border border-marvel-border rounded-2xl">
+      <h3 class="text-base font-bold text-white mb-1">Bu kriterde yapım bulunamadı</h3>
+      <p class="text-sm text-zinc-400">Filtreleri temizleyip tekrar dene.</p>
+    </div>
+  </main>
+
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-marvel-bg/95 backdrop-blur border-t border-marvel-border px-2 pt-1.5 safe-bottom flex items-center justify-around" aria-label="Hızlı gezinme">
+    <button type="button" data-mob-tab="all" class="mob-btn flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg><span>Tümü</span>
+    </button>
+    <button type="button" data-mob-tab="unwatched" class="mob-btn flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>İzlenmeyen</span>
+    </button>
+    <button type="button" data-mob-tab="watched" class="mob-btn flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>İzlenen</span>
+    </button>
+    <button type="button" data-mob-tab="search" class="mob-btn flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg><span>Ara</span>
+    </button>
+    <button type="button" data-mob-tab="backup" class="mob-btn flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4M16 17H4m0 0l4-4m-4 4l4 4"/></svg><span>Yedek</span>
+    </button>
+  </nav>
+
+  <div id="backupModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/75">
+    <div class="modal-sheet bg-marvel-card border border-marvel-border rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl safe-bottom">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="text-lg font-bold text-white">Yedek / Başka Cihaza Aktar</h3>
+        <button id="closeBackupBtn" type="button" class="text-zinc-400 hover:text-white p-1 cursor-pointer" aria-label="Kapat">✕</button>
+      </div>
+      <p class="text-xs text-zinc-400 mb-4">İlerlemen bu tarayıcıda saklanır. Telefon ile bilgisayar arasında taşımak için kodu kopyala, diğer cihazda yapıştır.</p>
+      <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Senin kodun</label>
+      <textarea id="exportCode" readonly rows="3" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-marvel-border text-xs text-zinc-300 font-mono break-all focus:outline-none"></textarea>
+      <button id="copyCodeBtn" type="button" class="mt-2 w-full py-2.5 rounded-xl text-sm font-bold bg-marvel-red hover:bg-marvel-darkRed text-white cursor-pointer">Kodu Kopyala</button>
+      <div class="border-t border-zinc-800 my-4"></div>
+      <label for="importCode" class="block text-xs font-semibold text-zinc-300 mb-1.5">Başka cihazdan kod yapıştır</label>
+      <textarea id="importCode" rows="3" placeholder="MCU1.xxxxxxxx..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-marvel-border text-xs text-white font-mono placeholder-zinc-600 focus:outline-none focus:border-emerald-500"></textarea>
+      <button id="importBtn" type="button" class="mt-2 w-full py-2.5 rounded-xl text-sm font-bold bg-zinc-800 hover:bg-zinc-700 text-white border border-marvel-border cursor-pointer">İçe Aktar (mevcut ilerlemeyle birleştir)</button>
+      <p id="backupMsg" class="text-xs text-zinc-400 mt-2 min-h-[1rem]"></p>
+      <div class="border-t border-zinc-800 my-4"></div>
+      <div class="flex gap-2">
+        <button id="refreshPostersBtn" type="button" class="flex-1 py-2 rounded-lg text-xs font-medium border border-marvel-border bg-zinc-900 hover:bg-zinc-800 text-zinc-200 cursor-pointer">Afişleri Yenile</button>
+        <button id="resetBtn" type="button" class="flex-1 py-2 rounded-lg text-xs font-medium border border-red-900/60 bg-red-950/40 hover:bg-red-900/60 text-red-300 cursor-pointer">İlerlemeyi Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resetModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80">
+    <div class="bg-marvel-card border border-marvel-border rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-white mb-2">Tüm İlerlemeyi Sıfırla</h3>
+      <p class="text-sm text-zinc-400 mb-6">İşaretlediğin her şey "izlenmedi" olacak. Bu işlem geri alınamaz. Emin misin?</p>
+      <div class="flex justify-end gap-2.5">
+        <button id="cancelResetBtn" class="px-4 py-2 rounded-lg text-sm font-medium border border-marvel-border bg-zinc-900 hover:bg-zinc-800 text-zinc-200 cursor-pointer">Vazgeç</button>
+        <button id="confirmResetBtn" class="px-4 py-2 rounded-lg text-sm font-semibold bg-marvel-red hover:bg-marvel-darkRed text-white cursor-pointer">Evet, Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gate" class="hidden fixed inset-0 z-[70] bg-marvel-bg flex flex-col items-center justify-center p-5 overflow-y-auto">
+    <button id="langBtn2" type="button" class="absolute top-4 right-4 px-3 py-1.5 rounded-lg text-sm font-semibold border border-marvel-border bg-zinc-900 text-white cursor-pointer" aria-label="Language">EN</button>
+    <div class="px-2.5 py-1 rounded bg-marvel-red text-white font-black tracking-tighter text-lg mb-4 select-none">MARVEL</div>
+    <h2 class="text-xl sm:text-2xl font-extrabold text-white text-center">Hangisini izlemek istiyorsun?</h2>
+    <p class="text-sm text-zinc-400 mt-1 mb-6 text-center">Sonradan üstteki butondan değiştirebilirsin.</p>
+    <div class="grid sm:grid-cols-2 gap-3 w-full max-w-xl">
+      <button type="button" data-uni="cin" class="gate-btn text-left p-5 rounded-2xl border border-marvel-border bg-marvel-card hover:border-marvel-red active:scale-[.98] transition cursor-pointer">
+        <div class="text-lg font-bold text-white">Sinematik Evren</div>
+        <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">MCU filmleri ve dizileri, Netflix dizileri, X-Men, Deadpool, Spider-Man ve diğer canlı çekim yapımlar</p>
+      </button>
+      <button type="button" data-uni="ani" class="gate-btn text-left p-5 rounded-2xl border border-marvel-border bg-marvel-card hover:border-marvel-red active:scale-[.98] transition cursor-pointer">
+        <div class="text-lg font-bold text-white">Marvel Animation</div>
+        <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">Animasyon diziler ve filmler: X-Men '97, Ultimate Spider-Man, Spider-Verse ve klasik çizgi diziler</p>
+      </button>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var STORAGE_KEY = 'marvel_chronological_watched_v1';
+    var POSTER_CACHE_KEY = 'marvel_posters_wiki_v2';
+    var VIEW_KEY = 'marvel_view_mode_v2';
+    var UNI_KEY = 'marvel_universe_v1';
+    var LANG_KEY = 'marvel_lang_v1';
+
+    var GRP_MAIN = 'MCU Ana Hat — Resmî Disney+ kronolojisi';
+    var GRP_OTHER = 'Diğer Evrenler ve Opsiyoneller';
+    var GRP_ANI_LINK = 'Bağlantılı Evrenler — kendi içinde yayın sırasına göre izle';
+    var GRP_ANI_SOLO = 'Bağımsız Seriler — her biri ayrı evren, istediğin sırayla izle';
+
+    // [id, başlık, yıl, tür, kategori, not, (ops.) arama sorgusu]
+    var RAW = [
+      { id: 'mcu-1', grp: GRP_MAIN, seq: 'main', title: 'MCU 1 — Köken ve Avengers\'ın Kuruluşu',
+        subtitle: 'Wakanda\'nın tarihi, 2. Dünya Savaşı, Iron Man ve ilk Avengers',
+        items: [
+          ['s-18','Eyes of Wakanda','2025','Animasyon','anim','MÖ 1260 - 1896 • Disney+ sıralamasında ilk yapım'],
+          ['m-1','Captain America: The First Avenger','2011','Film','mcu','1940\'lar • İlk Yenilmez'],
+          ['sh-1','One-Shot: Agent Carter','2013','Kısa Film','short','Opsiyonel • Peggy Carter','Agent Carter 2013 Marvel One-Shot short film'],
+          ['m-2','Captain Marvel','2019','Film','mcu','1995 • Nick Fury\'nin geçmişi'],
+          ['m-3','Iron Man','2008','Film','mcu','MCU\'yu başlatan film'],
+          ['m-4','Iron Man 2','2010','Film','mcu','Black Widow ilk kez görünür'],
+          ['m-5','The Incredible Hulk','2008','Film','mcu','Bruce Banner & Hulk'],
+          ['sh-2','One-Shot: A Funny Thing Happened on the Way to Thor\'s Hammer','2011','Kısa Film','short','Opsiyonel','A Funny Thing Happened on the Way to Thor\'s Hammer'],
+          ['m-6','Thor','2011','Film','mcu','Asgard ve Loki ile tanışma'],
+          ['sh-3','One-Shot: The Consultant','2011','Kısa Film','short','Opsiyonel','The Consultant Marvel One-Shot'],
+          ['m-7','The Avengers','2012','Film','mcu','İlk büyük ekip buluşması'],
+          ['sh-4','One-Shot: Item 47','2012','Kısa Film','short','Opsiyonel','Item 47 Marvel One-Shot'],
+          ['m-8','Thor: The Dark World','2013','Film','mcu','Gerçeklik Taşı'],
+          ['m-9','Iron Man 3','2013','Film','mcu','New York savaşı sonrası'],
+          ['sh-5','One-Shot: All Hail the King','2014','Kısa Film','short','Opsiyonel • Trevor Slattery','All Hail the King Marvel One-Shot'],
+          ['m-10','Captain America: The Winter Soldier','2014','Film','mcu','SHIELD\'ın çöküşü']
+        ] },
+      { id: 'mcu-2', grp: GRP_MAIN, seq: 'main', title: 'MCU 2 — Galaksi, Ultron ve Sokak Seviyesi',
+        subtitle: 'Guardians, Netflix dizilerinin başlangıcı ve Age of Ultron',
+        items: [
+          ['m-11','Guardians of the Galaxy','2014','Film','mcu','Galaksinin Koruyucuları kurulur'],
+          ['m-12','Guardians of the Galaxy Vol. 2','2017','Film','mcu','İlk filmden birkaç ay sonra'],
+          ['s-3','I Am Groot (1. ve 2. Sezon)','2022-23','Animasyon','anim','Çerezlik kısa bölümler'],
+          ['d-1','Daredevil (1. Sezon)','2015','Netflix','netflix','Matt Murdock'],
+          ['d-2','Jessica Jones (1. Sezon)','2015','Netflix','netflix','Kilgrave hikâyesi'],
+          ['m-13','Avengers: Age of Ultron','2015','Film','mcu','Wanda ve Vision katılır'],
+          ['m-14','Ant-Man','2015','Film','mcu','Scott Lang ile tanışma'],
+          ['d-3','Daredevil (2. Sezon)','2016','Netflix','netflix','Punisher giriş'],
+          ['d-4','Luke Cage (1. Sezon)','2016','Netflix','netflix','Harlem\'in kahramanı'],
+          ['d-5','Iron Fist (1. Sezon)','2017','Netflix','netflix','Danny Rand • Opsiyonel'],
+          ['d-6','The Defenders','2017','Netflix','netflix','Dörtlü ekip buluşur','The Defenders Marvel Netflix miniseries']
+        ] },
+      { id: 'mcu-3', grp: GRP_MAIN, seq: 'main', title: 'MCU 3 — Bölünme ve Sonsuzluk Savaşı',
+        subtitle: 'Civil War\'dan Endgame\'e',
+        items: [
+          ['m-15','Captain America: Civil War','2016','Film','mcu','Ekip bölünür • Spider-Man katılır'],
+          ['m-16','Black Widow','2021','Film','mcu','Civil War sonrası ara dönem'],
+          ['m-17','Black Panther','2018','Film','mcu','Wakanda\'nın kapıları açılır'],
+          ['m-18','Spider-Man: Homecoming','2017','Film','mcu','Tom Holland\'ın ilk solo filmi'],
+          ['d-7','The Punisher (1. Sezon)','2017','Netflix','netflix','Frank Castle'],
+          ['m-19','Doctor Strange','2016','Film','mcu','Mistik sanatlar ve Zaman Taşı'],
+          ['d-8','Jessica Jones (2. Sezon)','2018','Netflix','netflix','Opsiyonel'],
+          ['d-9','Luke Cage (2. Sezon)','2018','Netflix','netflix','Opsiyonel'],
+          ['d-10','Iron Fist (2. Sezon)','2018','Netflix','netflix','Opsiyonel'],
+          ['d-11','Daredevil (3. Sezon)','2018','Netflix','netflix','Kingpin dönüşü'],
+          ['m-20','Thor: Ragnarok','2017','Film','mcu','Doğrudan Infinity War\'a bağlanır'],
+          ['d-12','The Punisher (2. Sezon)','2019','Netflix','netflix','Opsiyonel'],
+          ['d-13','Jessica Jones (3. Sezon)','2019','Netflix','netflix','Netflix döneminin sonu'],
+          ['m-21','Ant-Man and the Wasp','2018','Film','mcu','Kuantum âlemi • Jenerik sonu kritik'],
+          ['m-22','Avengers: Infinity War','2018','Film','mcu','Thanos'],
+          ['m-23','Avengers: Endgame','2019','Film','mcu','Sonsuzluk Efsanesi finali']
+        ] },
+      { id: 'mcu-4', grp: GRP_MAIN, seq: 'main', title: 'MCU 4 — Endgame Sonrası ve Çoklu Evren',
+        subtitle: 'Loki ile açılan çoklu evren, Disney+ dizileri ve Phase 4 filmleri',
+        items: [
+          ['s-4','Loki (1. Sezon)','2021','Dizi','disney','Çoklu evrenin temelini kurar','Loki season 1'],
+          ['s-5','What If...? (1. Sezon)','2021','Animasyon','anim','Alternatif zaman çizgileri','What If...? season 1'],
+          ['s-6','WandaVision','2021','Dizi','disney','Multiverse of Madness öncesi şart'],
+          ['m-24','Shang-Chi and the Legend of the Ten Rings','2021','Film','mcu','On Halka efsanesi'],
+          ['s-7','The Falcon and the Winter Soldier','2021','Dizi','disney','Yeni Kaptan Amerika'],
+          ['m-26','Spider-Man: Far From Home','2019','Film','mcu','Endgame sonrası Avrupa gezisi'],
+          ['m-25','Eternals','2021','Film','mcu','Kozmik tarih ve Gökseller'],
+          ['m-27','Spider-Man: No Way Home','2021','Film','mcu','Sony filmi • Resmî listede yok, hikâye olarak buraya oturur • Tobey ve Andrew bağlanır'],
+          ['m-28','Doctor Strange in the Multiverse of Madness','2022','Film','mcu','X-Men / Illuminati göndermeleri'],
+          ['s-8','Hawkeye','2021','Dizi','disney','Kate Bishop ve Kingpin'],
+          ['s-9','Moon Knight','2022','Dizi','disney','Bağımsız Mısır mitolojisi'],
+          ['m-29','Black Panther: Wakanda Forever','2022','Film','mcu','T\'Challa\'ya veda ve Namor'],
+          ['s-10','Echo','2024','Dizi','disney','Sokak seviyesi • Born Again öncesi'],
+          ['s-11','She-Hulk: Attorney at Law','2022','Dizi','disney','Opsiyonel • Daredevil konuk'],
+          ['s-12','Ms. Marvel','2022','Dizi','disney','The Marvels öncesi'],
+          ['m-30','Thor: Love and Thunder','2022','Film','mcu','Jane Foster & Gorr'],
+          ['s-17','Ironheart','2025','Dizi','disney','Riri Williams\'ın hikâyesi'],
+          ['sp-1','Werewolf by Night','2022','Özel Bölüm','disney','Siyah-beyaz tek bölüm'],
+          ['sp-2','The Guardians of the Galaxy Holiday Special','2022','Özel Bölüm','disney','Vol. 3 öncesi eğlenceli bölüm']
+        ] },
+      { id: 'mcu-5', grp: GRP_MAIN, seq: 'main', title: 'MCU 5 — Yeni Dönem ve Doomsday\'e Giden Yol',
+        subtitle: 'Phase 5-6, Deadpool & Wolverine köprüsü ve 2026 yapımları',
+        items: [
+          ['m-31','Ant-Man and the Wasp: Quantumania','2023','Film','mcu','Kuantum âlemi savaşı'],
+          ['m-32','Guardians of the Galaxy Vol. 3','2023','Film','mcu','Üçlemenin duygusal finali'],
+          ['s-13','Secret Invasion','2023','Dizi','disney','Opsiyonel • Skrull istilası'],
+          ['m-33','The Marvels','2023','Film','mcu','Jenerik sonu X-Men için kritik'],
+          ['s-24','Loki (2. Sezon)','2023','Dizi','disney','Loki\'nin finali','Loki season 2'],
+          ['s-25','What If...? (2. Sezon)','2023','Animasyon','anim','Alternatif zaman çizgileri','What If...? season 2'],
+          ['x-14','Deadpool & Wolverine','2024','Film','mcu','Fox evrenine köprü • Önce Deadpool 1-2 ve Logan önerilir'],
+          ['s-14','Agatha All Along','2024','Dizi','disney','WandaVision devam hikâyesi'],
+          ['s-26','What If...? (3. Sezon)','2024','Animasyon','anim','Alternatif zaman çizgileri','What If...? season 3'],
+          ['s-16','Daredevil: Born Again (1. Sezon)','2025','Dizi','disney','Netflix dizisinin doğrudan devamı','Daredevil: Born Again season 1'],
+          ['m-34','Captain America: Brave New World','2025','Film','mcu','Sam Wilson & Red Hulk'],
+          ['m-35','Thunderbolts*','2025','Film','mcu','Anti-kahramanlar ekibi','Thunderbolts 2025 film'],
+          ['m-36','The Fantastic Four: First Steps','2025','Film','mcu','Alternatif retro-fütüristik evren'],
+          ['s-20','Wonder Man','2026','Dizi','disney','Simon Williams ve Trevor Slattery'],
+          ['s-27','The Punisher: One Last Kill','2026','Özel Bölüm','disney','12 Mayıs 2026 • Tek bölümlük özel','The Punisher: One Last Kill'],
+          ['s-22','Daredevil: Born Again (2. Sezon)','2026','Dizi','disney','Mart 2026','Daredevil: Born Again season 2'],
+          ['m-37','Spider-Man: Brand New Day','2026','Film','mcu','Temmuz 2026 • Peter Parker\'ın yeni dönemi'],
+          ['s-23','VisionQuest','2026','Dizi','disney','Vision\'ın hikâyesi • Doomsday öncesi'],
+          ['m-38','Avengers: Doomsday','2026','Film','mcu','18 Aralık 2026 • Çoklu evrenin büyük buluşması']
+        ] },
+
+      { id: 'opt', grp: GRP_OTHER, seq: 'opt', title: 'Opsiyonel Diziler (ABC / Hulu)',
+        subtitle: 'Resmî Disney+ kronolojisine girmeyen, ana hikâyeyi etkilemeyen MCU dizileri',
+        items: [
+          ['s-1','Agent Carter (1. ve 2. Sezon)','2015-16','Dizi','optional','1946-47 • Peggy Carter\'ın hikâyesi'],
+          ['s-2','Agents of S.H.I.E.L.D. (1-7. Sezon)','2013-20','Dizi','optional','Filmlere paralel ilerler'],
+          ['s-28','Inhumans','2017','Dizi','optional','Tek sezon'],
+          ['s-29','Runaways (1-3. Sezon)','2017-19','Dizi','optional','Hulu dizisi'],
+          ['s-30','Cloak & Dagger (1-2. Sezon)','2018-19','Dizi','optional','Freeform dizisi'],
+          ['s-31','Helstrom','2020','Dizi','optional','Tek sezon • Hulu']
+        ] },
+      { id: 'xmen', grp: GRP_OTHER, seq: 'xmen', title: 'X-Men Evreni (Fox)',
+        subtitle: 'Hikâye sırası: orijinal zaman çizgisi → Days of Future Past (zaman çizgisini değiştirir) → yeni zaman çizgisi, Deadpool ve Logan',
+        items: [
+          ['x-1','X-Men: First Class','2011','Film','xmen','Hikâye 1962 • İki zaman çizgisinin ortak başlangıcı'],
+          ['x-2','X-Men Origins: Wolverine','2009','Film','xmen','Hikâye 1979 civarı • Orijinal zaman çizgisi'],
+          ['x-3','X-Men','2000','Film','xmen','Orijinal zaman çizgisi • Üçlemenin başlangıcı'],
+          ['x-4','X2: X-Men United','2003','Film','xmen','Orijinal zaman çizgisi'],
+          ['x-5','X-Men: The Last Stand','2006','Film','xmen','Orijinal zaman çizgisi • Üçleme finali'],
+          ['x-6','The Wolverine','2013','Film','xmen','Orijinal zaman çizgisi • Japonya macerası'],
+          ['x-7','X-Men: Days of Future Past','2014','Film','xmen','Hikâye 1973 ve 2023 • Zaman çizgisini değiştirir'],
+          ['x-8','X-Men: Apocalypse','2016','Film','xmen','Hikâye 1983 • Yeni zaman çizgisi'],
+          ['x-9','Dark Phoenix','2019','Film','xmen','Hikâye 1992 • Yeni zaman çizgisi'],
+          ['x-12','The New Mutants','2020','Film','xmen','Yeni zaman çizgisi • Opsiyonel'],
+          ['x-10','Deadpool','2016','Film','xmen','Yeni zaman çizgisi • Wade Wilson\'ın başlangıcı'],
+          ['x-11','Deadpool 2','2018','Film','xmen','Yeni zaman çizgisi • X-Force ve zaman yolculuğu'],
+          ['x-13','Logan','2017','Film','xmen','Hikâye 2029 • Yeni zaman çizgisi finali']
+        ] },
+      { id: 'raimi', grp: GRP_OTHER, seq: 'raimi', title: 'Spider-Man: Tobey Maguire',
+        subtitle: 'Sam Raimi üçlemesi • No Way Home bağlantılı',
+        items: [
+          ['l-4','Spider-Man','2002','Film','spider','Tobey Maguire'],
+          ['l-5','Spider-Man 2','2004','Film','spider','Doc Ock'],
+          ['l-6','Spider-Man 3','2007','Film','spider','Üçleme finali']
+        ] },
+      { id: 'garfield', grp: GRP_OTHER, seq: 'garfield', title: 'Spider-Man: Andrew Garfield',
+        subtitle: 'The Amazing Spider-Man serisi • No Way Home bağlantılı',
+        items: [
+          ['l-7','The Amazing Spider-Man','2012','Film','spider','Andrew Garfield'],
+          ['l-8','The Amazing Spider-Man 2','2014','Film','spider','Electro']
+        ] },
+      { id: 'venom', grp: GRP_OTHER, seq: 'venom', title: 'Venom Üçlemesi (Sony)',
+        subtitle: 'Tom Hardy\'nin Venom\'ı • Sırayla izle',
+        items: [
+          ['l-15','Venom','2018','Film','spider','No Way Home bağlantılı'],
+          ['l-16','Venom: Let There Be Carnage','2021','Film','spider','Jenerik sonu MCU bağlantılı'],
+          ['l-17','Venom: The Last Dance','2024','Film','spider','Üçleme finali']
+        ] },
+      { id: 'sony-other', grp: GRP_OTHER, seq: 'sony-other', title: 'Sony\'nin Diğer Spider-Man Evreni Filmleri',
+        subtitle: 'Birbirinden bağımsız hikâyeler • Madame Web 2003 yılında geçer',
+        items: [
+          ['l-20','Madame Web','2024','Film','spider','Hikâye 2003 yılında geçer • Opsiyonel'],
+          ['l-19','Morbius','2022','Film','spider','Opsiyonel • Jenerik sonu MCU bağlantılı'],
+          ['l-21','Kraven the Hunter','2024','Film','spider','Opsiyonel']
+        ] },
+      { id: 'blade', grp: GRP_OTHER, seq: 'blade', title: 'Blade',
+        subtitle: 'Wesley Snipes üçlemesi • Deadpool & Wolverine bağlantılı',
+        items: [
+          ['l-1','Blade','1998','Film','other','Vampir avcısı'],
+          ['l-2','Blade II','2002','Film','other','Devam filmi'],
+          ['l-3','Blade: Trinity','2004','Film','other','Üçleme finali']
+        ] },
+      { id: 'ff', grp: GRP_OTHER, seq: 'ff', title: 'Fantastik Dörtlü (Fox)',
+        subtitle: 'Eski Fantastic Four filmleri',
+        items: [
+          ['l-9','Fantastic Four','2005','Film','other','Deadpool & Wolverine göndermesi'],
+          ['l-10','Fantastic Four: Rise of the Silver Surfer','2007','Film','other','Devam filmi'],
+          ['l-18','Fantastic Four','2015','Film','other','Opsiyonel • Yeniden başlatma']
+        ] },
+      { id: 'dd-old', grp: GRP_OTHER, seq: 'dd-old', title: 'Daredevil, Elektra ve Ghost Rider (Eski Filmler)',
+        subtitle: 'Netflix öncesi dönemin filmleri • Opsiyonel',
+        items: [
+          ['l-11','Daredevil','2003','Film','other','Ben Affleck'],
+          ['l-12','Elektra','2005','Film','other','Deadpool & Wolverine bağlantılı'],
+          ['l-13','Ghost Rider','2007','Film','other','Opsiyonel'],
+          ['l-14','Ghost Rider: Spirit of Vengeance','2011','Film','other','Opsiyonel']
+        ] },
+
+      { id: 'a-90s', uni: 'ani', grp: GRP_ANI_LINK, seq: 'a-90s', title: '90\'lar Marvel Animation Evreni',
+        subtitle: 'Klasik diziler aynı evrende geçer • X-Men \'97 doğrudan X-Men: The Animated Series\'in devamı',
+        items: [
+          ['c-1','X-Men: The Animated Series','1992-97','Animasyon','cartoon','Evrenin başlangıcı','X-Men: The Animated Series'],
+          ['c-4','Spider-Man: The Animated Series','1994-98','Animasyon','cartoon','Aynı evren','Spider-Man: The Animated Series'],
+          ['c-9','Iron Man','1994-96','Animasyon','cartoon','Aynı evren','Iron Man 1994 TV series'],
+          ['c-8','Fantastic Four','1994-96','Animasyon','cartoon','Aynı evren','Fantastic Four 1994 TV series'],
+          ['c-10','The Incredible Hulk','1996-97','Animasyon','cartoon','Aynı evren','The Incredible Hulk 1996 TV series'],
+          ['x-15','X-Men \'97','2024','Animasyon','cartoon','X-Men: The Animated Series\'in doğrudan devamı • Disney+','X-Men \'97 animated series']
+        ] },
+      { id: 'a-mau', uni: 'ani', grp: GRP_ANI_LINK, seq: 'a-mau', title: 'Disney XD Marvel Animation Evreni (2012-2019)',
+        subtitle: 'Ortak evren, dizilerin karakterleri birbirinin bölümlerine konuk olur • Yayın sırasına göre',
+        items: [
+          ['c-6','Ultimate Spider-Man','2012-17','Animasyon','cartoon','Disney XD','Ultimate Spider-Man TV series'],
+          ['c-13','Avengers Assemble','2013-19','Animasyon','cartoon','Disney XD','Avengers Assemble TV series'],
+          ['c-12','Hulk and the Agents of S.M.A.S.H.','2013-15','Animasyon','cartoon','Disney XD','Hulk and the Agents of S.M.A.S.H.'],
+          ['c-14','Guardians of the Galaxy','2015-19','Animasyon','cartoon','Disney XD','Guardians of the Galaxy 2015 TV series']
+        ] },
+      { id: 'a-verse', uni: 'ani', grp: GRP_ANI_LINK, seq: 'a-verse', title: 'Spider-Verse (Sony Animation)',
+        subtitle: 'Miles Morales filmleri • Sırayla izle',
+        items: [
+          ['l-22','Spider-Man: Into the Spider-Verse','2018','Film','cartoon','Miles Morales'],
+          ['l-23','Spider-Man: Across the Spider-Verse','2023','Film','cartoon','Devam filmi']
+        ] },
+      { id: 'a-solo', uni: 'ani', grp: GRP_ANI_SOLO, seq: 'a-solo', title: 'Bağımsız Animasyon Dizileri',
+        subtitle: 'Birbiriyle ve diğer serilerle bağlantısı yok • Yayın yılına göre listelendi',
+        items: [
+          ['c-2','X-Men: Evolution','2000-03','Animasyon','cartoon','Genç mutantlar, lise dönemi','X-Men: Evolution'],
+          ['c-5','The Spectacular Spider-Man','2008-09','Animasyon','cartoon','İki sezon','The Spectacular Spider-Man TV series'],
+          ['c-3','Wolverine and the X-Men','2009','Animasyon','cartoon','Tek sezon','Wolverine and the X-Men TV series'],
+          ['c-11','Avengers: Earth\'s Mightiest Heroes','2010-12','Animasyon','cartoon','İki sezon • Hayranların en sevdiği dizilerden','The Avengers: Earth\'s Mightiest Heroes'],
+          ['c-7','Marvel\'s Spider-Man','2017-20','Animasyon','cartoon','Disney XD','Marvel\'s Spider-Man 2017 TV series'],
+          ['s-15','Your Friendly Neighborhood Spider-Man','2025','Animasyon','cartoon','Disney+ • Alternatif evren Peter Parker'],
+          ['s-19','Marvel Zombies','2025','Animasyon','cartoon','Disney+ • Zombi evreni','Marvel Zombies animated series']
+        ] }
+    ];
+
+    var CATS = [
+      ['all', 'Tümü'], ['mcu', 'MCU Filmleri'], ['disney', 'Disney+ Dizileri'], ['netflix', 'Netflix'],
+      ['anim', 'Animasyon'], ['short', 'Kısa Filmler'], ['xmen', 'X-Men & Deadpool'],
+      ['spider', 'Spider-Man'], ['other', 'Diğer Evrenler'], ['optional', 'Opsiyonel Diziler']
+    ];
+    var CAT_STYLE = {
+      mcu: { badge: 'bg-red-950/90 text-red-200 border-red-700/60', g: ['#3b0a0a', '#7f1d1d'] },
+      disney: { badge: 'bg-blue-950/90 text-blue-200 border-blue-700/60', g: ['#0c1f3d', '#1e3a8a'] },
+      netflix: { badge: 'bg-rose-950/90 text-rose-200 border-rose-800/60', g: ['#2a0808', '#18181b'] },
+      anim: { badge: 'bg-emerald-950/90 text-emerald-200 border-emerald-700/60', g: ['#052e16', '#14532d'] },
+      short: { badge: 'bg-zinc-800/90 text-zinc-200 border-zinc-600', g: ['#27272a', '#3f3f46'] },
+      xmen: { badge: 'bg-amber-950/90 text-amber-200 border-amber-700/60', g: ['#422006', '#854d0e'] },
+      spider: { badge: 'bg-red-950/90 text-red-200 border-red-700/60', g: ['#0f172a', '#991b1b'] },
+      other: { badge: 'bg-violet-950/90 text-violet-200 border-violet-700/60', g: ['#1e1b4b', '#4c1d95'] },
+      optional: { badge: 'bg-zinc-800/90 text-zinc-300 border-zinc-600', g: ['#18181b', '#3f3f46'] },
+      cartoon: { badge: 'bg-teal-950/90 text-teal-200 border-teal-700/60', g: ['#042f2e', '#115e59'] }
+    };
+
+    var SECTIONS = RAW.map(function (s) {
+      return { id: s.id, uni: s.uni || 'cin', grp: s.grp, seq: s.seq, title: s.title, subtitle: s.subtitle, items: s.items.map(function (a) {
+        return { id: a[0], title: a[1], year: a[2], type: a[3], category: a[4], note: a[5], q: a[6] || '' };
+      }) };
+    });
+    var ALL_ITEMS = [], ITEM_MAP = {}, ORDER = {}, counters = {};
+    SECTIONS.forEach(function (s) {
+      s.items.forEach(function (i) {
+        counters[s.seq] = (counters[s.seq] || 0) + 1;
+        ORDER[i.id] = counters[s.seq];
+        ITEM_MAP[i.id] = i; ALL_ITEMS.push(i);
+      });
+    });
+
+    var watchedIds = new Set(), searchQuery = '', activeCategory = 'all', activeStatus = 'all', viewMode = 'grid';
+    var openSections = new Set(['mcu-1', 'a-90s']);
+    var universe = null;
+    var lang = ((navigator.language || 'tr').toLowerCase().indexOf('tr') === 0) ? 'tr' : 'en';
+    var posterCache = {};
+
+    function $(id) { return document.getElementById(id); }
+    function visSections() { return SECTIONS.filter(function (s) { return s.uni === universe; }); }
+    function visItems() { var r = []; visSections().forEach(function (s) { r = r.concat(s.items); }); return r; }
+    var sectionsContainer = $('sectionsContainer'), emptyState = $('emptyState');
+    var searchInput = $('searchInput'), clearSearchBtn = $('clearSearchBtn'), toggleAllBtn = $('toggleAllBtn');
+
+    // ---------- Dil (TR / EN) ----------
+    var EN_UI = {
+      'Marvel Kronolojik İzleme Rehberi': 'Marvel Chronological Watch Guide',
+      'Kronolojik İzleme Rehberi': 'Chronological Watch Guide',
+      'Yedek / Aktar': 'Backup / Transfer',
+      'Film, dizi veya not ara...': 'Search films, series or notes...',
+      'Tümü': 'All', 'İzlenmeyen': 'Unwatched', 'İzlenen': 'Watched', 'Ara': 'Search', 'Yedek': 'Backup',
+      'Bu kriterde yapım bulunamadı': 'No titles match these filters',
+      'Filtreleri temizleyip tekrar dene.': 'Clear the filters and try again.',
+      'Yedek / Başka Cihaza Aktar': 'Backup / Transfer to Another Device',
+      'İlerlemen bu tarayıcıda saklanır. Telefon ile bilgisayar arasında taşımak için kodu kopyala, diğer cihazda yapıştır.': 'Your progress is stored in this browser. To move it between your phone and computer, copy the code and paste it on the other device.',
+      'Senin kodun': 'Your code', 'Kodu Kopyala': 'Copy Code',
+      'Başka cihazdan kod yapıştır': 'Paste a code from another device',
+      'İçe Aktar (mevcut ilerlemeyle birleştir)': 'Import (merge with current progress)',
+      'Afişleri Yenile': 'Refresh Posters', 'İlerlemeyi Sıfırla': 'Reset Progress',
+      'Tüm İlerlemeyi Sıfırla': 'Reset All Progress',
+      "İşaretlediğin her şey \"izlenmedi\" olacak. Bu işlem geri alınamaz. Emin misin?": "Everything you marked will become \"unwatched\". This cannot be undone. Are you sure?",
+      'Vazgeç': 'Cancel', 'Evet, Sıfırla': 'Yes, Reset',
+      'Hangisini izlemek istiyorsun?': 'What do you want to watch?',
+      'Sonradan üstteki butondan değiştirebilirsin.': 'You can change this later with the button at the top.',
+      'Sinematik Evren': 'Cinematic Universe',
+      'MCU filmleri ve dizileri, Netflix dizileri, X-Men, Deadpool, Spider-Man ve diğer canlı çekim yapımlar': 'MCU films and series, Netflix shows, X-Men, Deadpool, Spider-Man and other live-action productions',
+      "Animasyon diziler ve filmler: X-Men '97, Ultimate Spider-Man, Spider-Verse ve klasik çizgi diziler": "Animated series and films: X-Men '97, Ultimate Spider-Man, Spider-Verse and the classic cartoons",
+      'Çıkış': 'Released',
+      'Başlamaya Hazır': 'Ready to Start', 'Yeni Başladın': 'Just Getting Started', 'İyi İlerliyorsun': 'Making Progress',
+      'Avengers Seviyesi': 'Avengers Level', 'Finale Az Kaldı': 'Almost at the Finale', 'Tamamlandı': 'Completed',
+      'Tümünü Daralt': 'Collapse All', 'Tümünü Aç': 'Expand All',
+      'MCU Filmleri': 'MCU Films', 'Disney+ Dizileri': 'Disney+ Series', 'Animasyon': 'Animation',
+      'Kısa Filmler': 'Short Films', 'Diğer Evrenler': 'Other Universes', 'Opsiyonel Diziler': 'Optional Series',
+      'Dizi': 'Series', 'Kısa Film': 'Short', 'Özel Bölüm': 'Special',
+      "Kod kopyalandı. Diğer cihazda \"kod yapıştır\" alanına ekle.": "Code copied. Paste it into the \"paste a code\" box on the other device.",
+      'Kodu elle seçip kopyala.': 'Select and copy the code manually.',
+      "Kod geçersiz. \"MCU1.\" ile başlayan kodun tamamını yapıştır.": "Invalid code. Paste the entire code that starts with \"MCU1.\".",
+      'Afişler yeniden yükleniyor.': 'Reloading posters.',
+      'Sıralama hikâye kronolojisine göredir. Yıllar çıkış yılıdır, bu yüzden sırayla artmaz.': 'The order follows the story chronology. Years are release years, so they do not increase in order.',
+      'Bağlantılı seriler kendi içinde yayın sırasına göre dizildi, bunlar için resmî bir hikâye sırası yok. Yıllar çıkış yıllarıdır.': 'Connected series are listed in release order within their group, as there is no official story order for them. Years are release years.'
+    };
+    EN_UI[GRP_MAIN] = 'MCU Main Line — Official Disney+ chronology';
+    EN_UI[GRP_OTHER] = 'Other Universes and Optional Titles';
+    EN_UI[GRP_ANI_LINK] = 'Connected Universes — watch in order within each';
+    EN_UI[GRP_ANI_SOLO] = 'Standalone Series — each its own universe, watch in any order';
+
+    var EN_SEC = {
+      'mcu-1': ['MCU 1 — Origins and the Founding of the Avengers', 'The history of Wakanda, World War II, Iron Man and the first Avengers'],
+      'mcu-2': ['MCU 2 — Galaxy, Ultron and the Street Level', 'Guardians, the start of the Netflix shows and Age of Ultron'],
+      'mcu-3': ['MCU 3 — The Split and the Infinity War', 'From Civil War to Endgame'],
+      'mcu-4': ['MCU 4 — After Endgame and the Multiverse', 'The multiverse opens with Loki, plus Disney+ shows and Phase 4 films'],
+      'mcu-5': ['MCU 5 — The New Era and the Road to Doomsday', 'Phases 5-6, the Deadpool & Wolverine bridge and the 2026 releases'],
+      'opt': ['Optional Series (ABC / Hulu)', 'MCU shows outside the official Disney+ chronology that do not affect the main story'],
+      'xmen': ['X-Men Universe (Fox)', 'Story order: original timeline → Days of Future Past (changes the timeline) → new timeline, Deadpool and Logan'],
+      'raimi': ['Spider-Man: Tobey Maguire', 'The Sam Raimi trilogy • Connected to No Way Home'],
+      'garfield': ['Spider-Man: Andrew Garfield', 'The Amazing Spider-Man films • Connected to No Way Home'],
+      'venom': ['Venom Trilogy (Sony)', "Tom Hardy's Venom • Watch in order"],
+      'sony-other': ["Other Sony Spider-Man Universe Films", 'Separate stories • Madame Web is set in 2003'],
+      'blade': ['Blade', 'The Wesley Snipes trilogy • Connected to Deadpool & Wolverine'],
+      'ff': ['Fantastic Four (Fox)', 'The earlier Fantastic Four films'],
+      'dd-old': ['Daredevil, Elektra and Ghost Rider (Older Films)', 'Films from before the Netflix era • Optional'],
+      'a-90s': ["The '90s Marvel Animation Universe", "The classic shows share a universe • X-Men '97 directly continues X-Men: The Animated Series"],
+      'a-mau': ['Disney XD Marvel Animation Universe (2012-2019)', "A shared universe where characters guest in each other's episodes • In release order"],
+      'a-verse': ['Spider-Verse (Sony Animation)', 'The Miles Morales films • Watch in order'],
+      'a-solo': ['Standalone Animated Series', 'No connection to each other or to other series • Listed by release year']
+    };
+
+    var EN_NOTE = {
+      's-18': '1260 BC – 1896 • First project in the Disney+ timeline', 'm-1': '1940s • The First Avenger',
+      'sh-1': 'Optional • Peggy Carter', 'm-2': "1995 • Nick Fury's backstory", 'm-3': 'The film that started the MCU',
+      'm-4': 'First appearance of Black Widow', 'm-5': 'Bruce Banner & Hulk', 'sh-2': 'Optional', 'm-6': 'Meet Asgard and Loki',
+      'sh-3': 'Optional', 'm-7': 'The first big team-up', 'sh-4': 'Optional', 'm-8': 'The Reality Stone',
+      'm-9': 'After the Battle of New York', 'sh-5': 'Optional • Trevor Slattery', 'm-10': 'The fall of S.H.I.E.L.D.',
+      'm-11': 'The Guardians come together', 'm-12': 'A few months after the first film', 's-3': 'Bite-sized shorts',
+      'd-1': 'Matt Murdock', 'd-2': 'The Kilgrave story', 'm-13': 'Wanda and Vision join', 'm-14': 'Meet Scott Lang',
+      'd-3': "The Punisher's debut", 'd-4': "Harlem's hero", 'd-5': 'Danny Rand • Optional', 'd-6': 'The four heroes team up',
+      'm-15': 'The team splits • Spider-Man joins', 'm-16': 'Takes place after Civil War', 'm-17': 'Wakanda opens its doors',
+      'm-18': "Tom Holland's first solo film", 'd-7': 'Frank Castle', 'm-19': 'The mystic arts and the Time Stone',
+      'd-8': 'Optional', 'd-9': 'Optional', 'd-10': 'Optional', 'd-11': "Kingpin's return",
+      'm-20': 'Leads straight into Infinity War', 'd-12': 'Optional', 'd-13': 'End of the Netflix era',
+      'm-21': 'Quantum Realm • The end-credits scene is crucial', 'm-22': 'Thanos', 'm-23': 'Finale of the Infinity Saga',
+      's-4': 'Lays the foundation of the multiverse', 's-5': 'Alternate timelines', 's-6': 'Required before Multiverse of Madness',
+      'm-24': 'The legend of the Ten Rings', 's-7': 'The new Captain America', 'm-26': 'Europe trip after Endgame',
+      'm-25': 'Cosmic history and the Celestials',
+      'm-27': 'Sony film • Not on the official list, fits here story-wise • Tobey and Andrew join',
+      'm-28': 'X-Men / Illuminati nods', 's-8': 'Kate Bishop and Kingpin', 's-9': 'Standalone Egyptian mythology story',
+      'm-29': "Farewell to T'Challa, and Namor", 's-10': 'Street-level • Before Born Again',
+      's-11': 'Optional • Daredevil guest appearance', 's-12': 'Before The Marvels', 'm-30': 'Jane Foster & Gorr',
+      's-17': "Riri Williams' story", 'sp-1': 'A single black-and-white episode', 'sp-2': 'Fun special before Vol. 3',
+      'm-31': 'War in the Quantum Realm', 'm-32': "The trilogy's emotional finale", 's-13': 'Optional • The Skrull invasion',
+      'm-33': 'Post-credits scene is key for X-Men', 's-24': "Loki's finale", 's-25': 'Alternate timelines',
+      'x-14': 'Bridge to the Fox universe • Watch Deadpool 1-2 and Logan first', 's-14': 'WandaVision spin-off story',
+      's-26': 'Alternate timelines', 's-16': 'Direct continuation of the Netflix series', 'm-34': 'Sam Wilson & Red Hulk',
+      'm-35': 'A team of anti-heroes', 'm-36': 'Alternate retro-futuristic universe', 's-20': 'Simon Williams and Trevor Slattery',
+      's-27': 'May 12, 2026 • One-episode special', 's-22': 'March 2026', 'm-37': "July 2026 • Peter Parker's new chapter",
+      's-23': "Vision's story • Before Doomsday", 'm-38': "December 18, 2026 • The multiverse's big crossover",
+      's-1': "1946-47 • Peggy Carter's story", 's-2': 'Runs in parallel with the films', 's-28': 'One season',
+      's-29': 'Hulu series', 's-30': 'Freeform series', 's-31': 'One season • Hulu',
+      'x-1': 'Set in 1962 • Shared start of both timelines', 'x-2': 'Set around 1979 • Original timeline',
+      'x-3': 'Original timeline • Start of the trilogy', 'x-4': 'Original timeline', 'x-5': 'Original timeline • Trilogy finale',
+      'x-6': 'Original timeline • The Japan adventure', 'x-7': 'Set in 1973 and 2023 • Changes the timeline',
+      'x-8': 'Set in 1983 • New timeline', 'x-9': 'Set in 1992 • New timeline', 'x-12': 'New timeline • Optional',
+      'x-10': "New timeline • Wade Wilson's origin", 'x-11': 'New timeline • X-Force and time travel',
+      'x-13': 'Set in 2029 • Finale of the new timeline',
+      'l-4': 'Tobey Maguire', 'l-5': 'Doc Ock', 'l-6': 'Trilogy finale', 'l-7': 'Andrew Garfield', 'l-8': 'Electro',
+      'l-15': 'Connected to No Way Home', 'l-16': 'Mid-credits scene connects to the MCU', 'l-17': 'Trilogy finale',
+      'l-20': 'Set in 2003 • Optional', 'l-19': 'Optional • Post-credits scene connects to the MCU', 'l-21': 'Optional',
+      'l-1': 'Vampire hunter', 'l-2': 'Sequel', 'l-3': 'Trilogy finale',
+      'l-9': 'Deadpool & Wolverine nod', 'l-10': 'Sequel', 'l-18': 'Optional • Reboot',
+      'l-11': 'Ben Affleck', 'l-12': 'Connected to Deadpool & Wolverine', 'l-13': 'Optional', 'l-14': 'Optional',
+      'c-1': 'Start of the universe', 'c-4': 'Same universe', 'c-9': 'Same universe', 'c-8': 'Same universe', 'c-10': 'Same universe',
+      'x-15': 'Direct continuation of X-Men: The Animated Series • Disney+',
+      'c-6': 'Disney XD', 'c-13': 'Disney XD', 'c-12': 'Disney XD', 'c-14': 'Disney XD',
+      'l-22': 'Miles Morales', 'l-23': 'Sequel',
+      'c-2': 'Young mutants, high-school years', 'c-5': 'Two seasons', 'c-3': 'One season',
+      'c-11': 'Two seasons • A fan favorite', 'c-7': 'Disney XD',
+      's-15': 'Disney+ • An alternate-universe Peter Parker', 's-19': 'Disney+ • Zombie universe'
+    };
+
+    function T(str) { return (lang === 'en' && EN_UI[str]) ? EN_UI[str] : str; }
+    function trTitle(t) {
+      return t.replace(/\((\d+)\. ve (\d+)\. Sezon\)/, '(Seasons $1 & $2)')
+              .replace(/\((\d+)-(\d+)\. Sezon\)/, '(Seasons $1-$2)')
+              .replace(/\((\d+)\. Sezon\)/, '(Season $1)');
+    }
+    function dTitle(item) { return item.dt || item.title; }
+    function secT(sec, k) {
+      if (lang === 'en' && EN_SEC[sec.id]) return EN_SEC[sec.id][k];
+      return k ? sec.subtitle : sec.title;
+    }
+    function refreshDisplay() {
+      ALL_ITEMS.forEach(function (i) {
+        i.dt = lang === 'en' ? trTitle(i.title) : i.title;
+        i.dn = (lang === 'en' && EN_NOTE[i.id]) ? EN_NOTE[i.id] : i.note;
+        i.dy = T('Çıkış') + ' ' + i.year;
+        i.dty = T(i.type);
+      });
+    }
+    function applyLang() {
+      document.documentElement.lang = lang;
+      var skip = 'script,style,textarea,#sectionsContainer,#progressText,#progressBadge,#uniBtn,#langBtn,#langBtn2,#toggleAllBtn,#categoryFilters,#backupMsg,#orderNote';
+      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+      while ((n = w.nextNode())) {
+        var p = n.parentElement;
+        if (!p || p.closest(skip)) continue;
+        if (n.__tr === undefined) {
+          var raw = n.nodeValue, t = raw.trim();
+          if (!t) { n.__tr = null; continue; }
+          var at = raw.indexOf(t);
+          n.__tr = t; n.__pre = raw.slice(0, at); n.__post = raw.slice(at + t.length);
+        }
+        if (n.__tr === null) continue;
+        n.nodeValue = n.__pre + T(n.__tr) + n.__post;
+      }
+      searchInput.placeholder = T('Film, dizi veya not ara...');
+      document.title = T('Marvel Kronolojik İzleme Rehberi');
+      var lb = lang === 'tr' ? 'EN' : 'TR';
+      $('langBtn').textContent = lb; $('langBtn2').textContent = lb;
+    }
+    function setLang(l) {
+      lang = l;
+      try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+      applyLang();
+      render();
+    }
+
+    // ---------- Kayıt ----------
+    function loadProgress() {
+      try {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) { var p = JSON.parse(saved); if (Array.isArray(p)) watchedIds = new Set(p); }
+        var pc = localStorage.getItem(POSTER_CACHE_KEY);
+        if (pc) posterCache = JSON.parse(pc) || {};
+        var v = localStorage.getItem(VIEW_KEY);
+        if (v === 'grid' || v === 'list') viewMode = v;
+        var u = localStorage.getItem(UNI_KEY);
+        if (u === 'cin' || u === 'ani') universe = u;
+        var lg = localStorage.getItem(LANG_KEY);
+        if (lg === 'tr' || lg === 'en') lang = lg;
+      } catch (e) {}
+    }
+    function saveProgress() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(watchedIds))); } catch (e) {} }
+    var posterTimer = null;
+    function savePostersSoon() {
+      clearTimeout(posterTimer);
+      posterTimer = setTimeout(function () { try { localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(posterCache)); } catch (e) {} }, 400);
+    }
+
+    // ---------- Afişler (Wikipedia, anahtar gerekmez) ----------
+    function cleanTitle(t) { return t.replace(/\(.*?\)/g, '').replace(/\*/g, '').replace(/^One-Shot:\s*/, '').trim(); }
+    function firstYear(y) { var m = String(y).match(/\d{4}/); return m ? m[0] : ''; }
+    function buildQueries(item) {
+      var clean = cleanTitle(item.title), yr = firstYear(item.year), qs = [];
+      if (item.q) qs.push(item.q);
+      var sm = item.title.match(/\((\d+)\.\s*Sezon\)/);
+      if (item.category === 'netflix' && sm) qs.push(clean + ' season ' + sm[1]);
+      if (item.type === 'Film') { qs.push(clean + ' ' + yr + ' film'); qs.push(clean + ' film'); }
+      else {
+        var hint = item.type === 'Animasyon' ? 'animated television series' : item.type === 'Kısa Film' ? 'Marvel One-Shot' : item.type === 'Özel Bölüm' ? 'television special' : 'television series';
+        qs.push(clean + ' ' + yr + ' Marvel ' + hint);
+        qs.push(clean + ' Marvel ' + hint);
+      }
+      return qs;
+    }
+    async function wikiThumb(q) {
+      var url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4' +
+        '&gsrsearch=' + encodeURIComponent(q) + '&prop=pageimages&piprop=thumbnail&pithumbsize=480&pilicense=any';
+      var res = await fetch(url);
+      if (!res.ok) throw new Error('http');
+      var data = await res.json();
+      var pages = data && data.query && data.query.pages ? Object.keys(data.query.pages).map(function (k) { return data.query.pages[k]; }) : [];
+      pages.sort(function (a, b) { return (a.index || 99) - (b.index || 99); });
+      for (var i = 0; i < pages.length; i++) if (pages[i].thumbnail && pages[i].thumbnail.source) return pages[i].thumbnail.source;
+      return '';
+    }
+    // url | '' (bulunamadı) | undefined (ağ hatası, tekrar denenir)
+    async function fetchPoster(item) {
+      var qs = buildQueries(item);
+      try {
+        for (var i = 0; i < qs.length; i++) { var u = await wikiThumb(qs[i]); if (u) return u; }
+        return '';
+      } catch (e) { return undefined; }
+    }
+    var queue = [], active = 0, loading = new Set();
+    function enqueue(id) {
+      if (loading.has(id) || Object.prototype.hasOwnProperty.call(posterCache, id)) return;
+      loading.add(id); queue.push(id); pump();
+    }
+    function pump() {
+      while (active < 4 && queue.length) {
+        (function (id) {
+          active++;
+          fetchPoster(ITEM_MAP[id]).then(function (res) {
+            if (res !== undefined) { posterCache[id] = res; savePostersSoon(); if (res) paintPoster(id, res); }
+          }).then(function () { active--; loading.delete(id); pump(); });
+        })(queue.shift());
+      }
+    }
+    function paintPoster(id, url) {
+      document.querySelectorAll('[data-poster-slot="' + id + '"]').forEach(function (slot) {
+        if (slot.firstChild) return;
+        var img = document.createElement('img');
+        img.src = url; img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+        img.className = 'poster-img absolute inset-0 w-full h-full object-cover opacity-0';
+        img.onload = function () { img.classList.remove('opacity-0'); };
+        img.onerror = function () { img.remove(); };
+        slot.appendChild(img);
+      });
+    }
+    var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.unobserve(en.target);
+        enqueue(en.target.getAttribute('data-poster-slot'));
+      });
+    }, { rootMargin: '400px 0px' }) : null;
+    function hookPosters(root) {
+      root.querySelectorAll('[data-poster-slot]').forEach(function (slot) {
+        var id = slot.getAttribute('data-poster-slot');
+        if (posterCache[id]) paintPoster(id, posterCache[id]);
+        else if (!Object.prototype.hasOwnProperty.call(posterCache, id)) { if (io) io.observe(slot); else enqueue(id); }
+      });
+    }
+
+    // ---------- Yedek kodu ----------
+    function makeCode() { return 'MCU1.' + btoa(Array.from(watchedIds).join(',')); }
+    function applyCode(code) {
+      var c = String(code || '').trim();
+      if (c.indexOf('MCU1.') !== 0) return -1;
+      try {
+        var ids = atob(c.slice(5)).split(',').filter(function (x) { return ITEM_MAP[x]; });
+        var before = watchedIds.size;
+        ids.forEach(function (x) { watchedIds.add(x); });
+        saveProgress();
+        return watchedIds.size - before;
+      } catch (e) { return -1; }
+    }
+
+    // ---------- Kartlar ----------
+    var CHECK_SVG = '<svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+    function fallbackArt(item, small) {
+      var g = (CAT_STYLE[item.category] || CAT_STYLE.mcu).g;
+      var short = dTitle(item).split(':')[0].split('(')[0].trim();
+      if (small) return '<div class="absolute inset-0" style="background:linear-gradient(160deg,' + g[0] + ',' + g[1] + ')"></div>';
+      return '<div class="absolute inset-0 flex items-end p-2.5" style="background:linear-gradient(160deg,' + g[0] + ',' + g[1] + ')">' +
+        '<span class="text-white font-extrabold text-sm leading-tight" style="text-shadow:0 2px 8px rgba(0,0,0,.8)">' + short + '</span></div>';
+    }
+    function cardHTML(item) {
+      var checked = watchedIds.has(item.id), n = ORDER[item.id];
+      var badge = (CAT_STYLE[item.category] || CAT_STYLE.mcu).badge;
+      if (viewMode === 'list') {
+        return '<div class="card row flex items-center gap-3 p-2.5 rounded-xl border border-marvel-border bg-zinc-900/70 active:bg-zinc-800 hover:bg-zinc-800/80 cursor-pointer select-none ' + (checked ? 'watched' : '') + '" data-item-id="' + item.id + '">' +
+          '<div class="w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 ' + (checked ? 'bg-marvel-red border-marvel-red' : 'border-zinc-600 bg-zinc-950') + '">' + (checked ? CHECK_SVG : '') + '</div>' +
+          '<div class="poster relative w-9 h-[3.25rem] rounded-md overflow-hidden border border-zinc-800 shrink-0 bg-zinc-950">' + fallbackArt(item, true) + '<div class="absolute inset-0" data-poster-slot="' + item.id + '"></div></div>' +
+          '<div class="min-w-0 flex-1">' +
+            '<h3 class="item-title text-sm font-bold text-white truncate"><span class="text-marvel-gold text-xs mr-1.5">' + n + '</span>' + item.dt + '</h3>' +
+            '<p class="text-xs text-zinc-400 truncate">' + item.dy + ' • ' + item.dn + '</p>' +
+          '</div>' +
+          '<span class="hidden sm:inline text-[11px] font-semibold px-2 py-0.5 rounded border shrink-0 ' + badge + '">' + item.dty + '</span>' +
+        '</div>';
+      }
+      return '<div class="card cursor-pointer select-none ' + (checked ? 'watched' : '') + '" data-item-id="' + item.id + '">' +
+        '<div class="poster relative aspect-[2/3] rounded-xl overflow-hidden border border-marvel-border bg-zinc-950">' +
+          fallbackArt(item, false) +
+          '<div class="absolute inset-0 z-10" data-poster-slot="' + item.id + '"></div>' +
+          '<div class="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-black/70 to-transparent z-20 pointer-events-none"></div>' +
+          '<span class="absolute top-2 left-2 z-30 px-1.5 py-0.5 rounded-md bg-black/70 border border-white/15 text-marvel-gold font-bold text-[11px]">' + n + '</span>' +
+          '<span class="absolute top-2 right-2 z-30 text-[10px] font-semibold px-1.5 py-0.5 rounded-md border ' + badge + '">' + item.dty + '</span>' +
+          (checked ? '<div class="absolute inset-0 z-30 bg-black/55 flex items-center justify-center"><span class="w-11 h-11 rounded-full bg-marvel-red flex items-center justify-center"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></div>' : '') +
+        '</div>' +
+        '<div class="pt-2 px-0.5">' +
+          '<h3 class="item-title text-[13px] sm:text-sm font-bold text-white leading-snug line-clamp-2">' + item.dt + '</h3>' +
+          '<p class="text-[11px] text-zinc-400 mt-0.5 leading-snug line-clamp-2">' + item.dy + ' • ' + item.dn + '</p>' +
+        '</div>' +
+      '</div>';
+    }
+
+    // ---------- İlerleme ----------
+    function updateProgress() {
+      var vis = visItems();
+      var total = vis.length;
+      var done = vis.filter(function (i) { return watchedIds.has(i.id); }).length;
+      var pct = total ? Math.round(done / total * 100) : 0;
+      $('progressText').textContent = lang === 'en' ? done + ' / ' + total + ' watched - ' + pct + '%' : done + ' / ' + total + ' izlendi - %' + pct;
+      $('progressFill').style.width = pct + '%';
+      $('progressBadge').textContent = T(pct === 0 ? 'Başlamaya Hazır' : pct < 25 ? 'Yeni Başladın' : pct < 50 ? 'İyi İlerliyorsun' : pct < 85 ? 'Avengers Seviyesi' : pct < 100 ? 'Finale Az Kaldı' : 'Tamamlandı');
+    }
+    function updateSectionBadges() {
+      SECTIONS.forEach(function (s) {
+        var el = sectionsContainer.querySelector('[data-sec="' + s.id + '"]');
+        if (!el) return;
+        var d = s.items.filter(function (i) { return watchedIds.has(i.id); }).length;
+        el.querySelector('.sec-count').textContent = d + ' / ' + s.items.length;
+        el.querySelector('.sec-bar').style.width = Math.round(d / s.items.length * 100) + '%';
+      });
+    }
+
+    function matches(item) {
+      var w = watchedIds.has(item.id);
+      if (activeStatus === 'watched' && !w) return false;
+      if (activeStatus === 'unwatched' && w) return false;
+      if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+      if (searchQuery.trim() !== '') {
+        var q = searchQuery.toLocaleLowerCase('tr-TR');
+        var hay = (item.title + ' ' + item.dt + ' ' + item.note + ' ' + item.dn + ' ' + item.dty + ' ' + item.year).toLocaleLowerCase('tr-TR');
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    }
+
+    function syncButtons() {
+      var catWrap = $('categoryFilters');
+      catWrap.innerHTML = (universe === 'ani' ? [] : CATS).map(function (c) {
+        var on = c[0] === activeCategory;
+        return '<button data-category="' + c[0] + '" class="cat-btn shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border cursor-pointer ' + (on ? 'border-marvel-red bg-marvel-red/15 text-white' : 'border-marvel-border bg-zinc-900 text-zinc-300') + '">' + T(c[1]) + '</button>';
+      }).join('');
+      document.querySelectorAll('.status-btn').forEach(function (b) {
+        b.className = 'status-btn px-3.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer ' + (b.dataset.status === activeStatus ? 'bg-marvel-red text-white' : 'text-zinc-400 hover:text-white');
+      });
+      document.querySelectorAll('.mob-btn').forEach(function (b) {
+        b.className = 'mob-btn flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold cursor-pointer ' + (b.dataset.mobTab === activeStatus ? 'text-marvel-red' : 'text-zinc-400');
+      });
+      document.querySelectorAll('.view-btn').forEach(function (b) {
+        b.className = 'view-btn p-1.5 rounded-md cursor-pointer ' + (b.dataset.view === viewMode ? 'bg-marvel-red text-white' : 'text-zinc-400 hover:text-white');
+      });
+    }
+
+    function render() {
+      refreshDisplay();
+      if (!universe) {
+        sectionsContainer.innerHTML = '';
+        emptyState.classList.add('hidden');
+        $('gate').classList.remove('hidden');
+        return;
+      }
+      $('uniBtn').textContent = T(universe === 'ani' ? 'Marvel Animation' : 'Sinematik Evren') + ' ▾';
+      $('orderNote').textContent = universe === 'ani'
+        ? T('Bağlantılı seriler kendi içinde yayın sırasına göre dizildi, bunlar için resmî bir hikâye sırası yok. Yıllar çıkış yıllarıdır.')
+        : T('Sıralama hikâye kronolojisine göredir. Yıllar çıkış yılıdır, bu yüzden sırayla artmaz.');
+      updateProgress();
+      syncButtons();
+      sectionsContainer.innerHTML = '';
+      var visible = 0, lastGrp = '';
+      visSections().forEach(function (s) {
+        var items = s.items.filter(matches);
+        if (!items.length) return;
+        visible += items.length;
+        if (s.grp !== lastGrp) {
+          lastGrp = s.grp;
+          var h = document.createElement('h2');
+          h.className = 'text-xs font-bold tracking-wider uppercase text-zinc-500 pt-3 pb-1 px-1';
+          h.textContent = T(s.grp);
+          sectionsContainer.appendChild(h);
+        }
+        var done = s.items.filter(function (i) { return watchedIds.has(i.id); }).length;
+        var isOpen = openSections.has(s.id) || searchQuery.trim() !== '' || activeCategory !== 'all' || activeStatus !== 'all';
+        var el = document.createElement('section');
+        el.className = 'acc-item ' + (isOpen ? 'open' : '') + ' bg-marvel-card border border-marvel-border rounded-2xl overflow-hidden';
+        el.setAttribute('data-sec', s.id);
+        var gridCls = viewMode === 'grid'
+          ? 'px-3 sm:px-5 pb-5 pt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-3 gap-y-4 border-t border-zinc-800/70'
+          : 'px-3 sm:px-5 pb-4 pt-3 flex flex-col gap-2 border-t border-zinc-800/70';
+        el.innerHTML =
+          '<button type="button" class="acc-header w-full text-left px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-zinc-900/60 cursor-pointer" data-section-id="' + s.id + '">' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex flex-wrap items-center gap-x-3 gap-y-1">' +
+                '<h3 class="text-sm sm:text-base font-bold text-white">' + secT(s, 0) + '</h3>' +
+                '<span class="sec-count text-xs font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">' + done + ' / ' + s.items.length + '</span>' +
+              '</div>' +
+              '<p class="text-xs text-zinc-400 mt-1 line-clamp-2">' + secT(s, 1) + '</p>' +
+              '<div class="w-full max-w-xs h-1 bg-zinc-800 rounded-full mt-2 overflow-hidden"><div class="sec-bar h-full bg-marvel-red" style="width:' + Math.round(done / s.items.length * 100) + '%"></div></div>' +
+            '</div>' +
+            '<svg class="chev w-5 h-5 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>' +
+          '</button>' +
+          '<div class="acc-content"><div class="acc-inner"><div class="' + gridCls + '">' + items.map(cardHTML).join('') + '</div></div></div>';
+        sectionsContainer.appendChild(el);
+      });
+      emptyState.classList.toggle('hidden', visible > 0);
+      toggleAllBtn.textContent = visSections().every(function (s) { return openSections.has(s.id); }) ? T('Tümünü Daralt') : T('Tümünü Aç');
+      hookPosters(sectionsContainer);
+    }
+
+    function toggleWatched(id) {
+      if (watchedIds.has(id)) watchedIds.delete(id); else watchedIds.add(id);
+      saveProgress();
+      if (activeStatus === 'all') {
+        var old = sectionsContainer.querySelector('[data-item-id="' + id + '"]');
+        if (old) {
+          var tmp = document.createElement('div');
+          tmp.innerHTML = cardHTML(ITEM_MAP[id]);
+          var neu = tmp.firstElementChild;
+          old.replaceWith(neu);
+          hookPosters(neu);
+        }
+        updateProgress(); updateSectionBadges();
+      } else {
+        var y = window.scrollY; render(); window.scrollTo(0, y);
+      }
+    }
+
+    // ---------- Olaylar ----------
+    sectionsContainer.addEventListener('click', function (e) {
+      var header = e.target.closest('.acc-header');
+      if (header) {
+        var sid = header.dataset.sectionId;
+        if (openSections.has(sid)) openSections.delete(sid); else openSections.add(sid);
+        header.closest('.acc-item').classList.toggle('open');
+        toggleAllBtn.textContent = visSections().every(function (s) { return openSections.has(s.id); }) ? T('Tümünü Daralt') : T('Tümünü Aç');
+        return;
+      }
+      var card = e.target.closest('.card');
+      if (card) toggleWatched(card.dataset.itemId);
+    });
+    $('categoryFilters').addEventListener('click', function (e) {
+      var b = e.target.closest('.cat-btn');
+      if (b) { activeCategory = b.dataset.category; render(); }
+    });
+    document.querySelectorAll('.mob-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var tab = btn.dataset.mobTab;
+        if (tab === 'search') { window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(function () { searchInput.focus(); }, 300); return; }
+        if (tab === 'backup') { openBackup(); return; }
+        activeStatus = tab; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+    document.querySelectorAll('.status-btn').forEach(function (b) { b.addEventListener('click', function () { activeStatus = b.dataset.status; render(); }); });
+    document.querySelectorAll('.view-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        viewMode = b.dataset.view;
+        try { localStorage.setItem(VIEW_KEY, viewMode); } catch (e) {}
+        render();
+      });
+    });
+    searchInput.addEventListener('input', function (e) {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery.length);
+      render();
+    });
+    clearSearchBtn.addEventListener('click', function () {
+      searchQuery = ''; searchInput.value = ''; clearSearchBtn.classList.add('hidden'); searchInput.focus(); render();
+    });
+    toggleAllBtn.addEventListener('click', function () {
+      var allOpen = visSections().every(function (s) { return openSections.has(s.id); });
+      openSections = allOpen ? new Set() : new Set(visSections().map(function (s) { return s.id; }));
+      render();
+    });
+
+    // Yedek modalı
+    var backupModal = $('backupModal'), exportCode = $('exportCode'), importCode = $('importCode'), backupMsg = $('backupMsg');
+    function openBackup() { exportCode.value = makeCode(); importCode.value = ''; backupMsg.textContent = ''; backupModal.classList.remove('hidden'); }
+    function closeBackup() { backupModal.classList.add('hidden'); }
+    $('backupBtn').addEventListener('click', openBackup);
+    $('closeBackupBtn').addEventListener('click', closeBackup);
+    backupModal.addEventListener('click', function (e) { if (e.target === backupModal) closeBackup(); });
+    $('copyCodeBtn').addEventListener('click', function () {
+      var ok = function () { backupMsg.textContent = T("Kod kopyalandı. Diğer cihazda \"kod yapıştır\" alanına ekle."); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(exportCode.value).then(ok, function () { exportCode.select(); backupMsg.textContent = T("Kodu elle seçip kopyala."); });
+      } else { exportCode.select(); try { document.execCommand('copy'); ok(); } catch (e) { backupMsg.textContent = T("Kodu elle seçip kopyala."); } }
+    });
+    $('importBtn').addEventListener('click', function () {
+      var added = applyCode(importCode.value);
+      if (added < 0) { backupMsg.textContent = T("Kod geçersiz. \"MCU1.\" ile başlayan kodun tamamını yapıştır."); return; }
+      backupMsg.textContent = lang === 'en' ? added + ' new titles marked as watched.' : added + ' yeni yapım izlendi olarak eklendi.';
+      exportCode.value = makeCode(); render();
+    });
+    $('refreshPostersBtn').addEventListener('click', function () {
+      posterCache = {}; loading.clear(); queue.length = 0;
+      try { localStorage.removeItem(POSTER_CACHE_KEY); } catch (e) {}
+      render();
+      backupMsg.textContent = T('Afişler yeniden yükleniyor.');
+    });
+    var resetModal = $('resetModal');
+    $('resetBtn').addEventListener('click', function () { resetModal.classList.remove('hidden'); });
+    $('cancelResetBtn').addEventListener('click', function () { resetModal.classList.add('hidden'); });
+    resetModal.addEventListener('click', function (e) { if (e.target === resetModal) resetModal.classList.add('hidden'); });
+    $('confirmResetBtn').addEventListener('click', function () {
+      watchedIds.clear(); saveProgress(); resetModal.classList.add('hidden');
+      exportCode.value = makeCode(); render();
+    });
+
+    function setUniverse(u) {
+      universe = u; activeCategory = 'all'; activeStatus = 'all'; searchQuery = ''; searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      try { localStorage.setItem(UNI_KEY, u); } catch (e) {}
+      $('gate').classList.add('hidden');
+      render();
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll('.gate-btn').forEach(function (b) { b.addEventListener('click', function () { setUniverse(b.dataset.uni); }); });
+    $('uniBtn').addEventListener('click', function () { $('gate').classList.remove('hidden'); });
+    $('langBtn').addEventListener('click', function () { setLang(lang === 'tr' ? 'en' : 'tr'); });
+    $('langBtn2').addEventListener('click', function () { setLang(lang === 'tr' ? 'en' : 'tr'); });
+
+    loadProgress();
+    applyLang();
+    render();
+  })();
+  </script>
+</body>
+</html>
